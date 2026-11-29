@@ -1,0 +1,30 @@
+<!doctype html><html lang="ar" dir="rtl"><head><title>منشورات الأحمدي</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/icon.svg"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=El+Messiri:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"></head><body><div class="wrap">
+<div class="hdr"><img class="logo" src="/icon.svg" alt=""><h1>منشورات الأحمدي</h1><p>منشورات تطبيق الأحمدي — الأحدث أولاً</p></div>
+<div id="list"><p class="small" style="text-align:center">جارٍ التحميل…</p></div>
+<p class="small" style="text-align:center">تُحدَّث الصفحة تلقائياً كل 30 ثانية</p>
+</div>
+<script>
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function media(p){
+  if(!p.media_url) return '';
+  if(p.media_type==='image') return '<img src="'+esc(p.media_url)+'" alt="" loading="lazy">';
+  if(p.media_type==='video') return '<video src="'+esc(p.media_url)+'" controls preload="metadata"></video>';
+  if(p.media_type==='audio') return '<audio src="'+esc(p.media_url)+'" controls preload="metadata"></audio>';
+  return '';
+}
+function render(posts){
+  const el=document.getElementById('list');
+  if(!posts.length){ el.innerHTML='<p class="small" style="text-align:center">لا توجد منشورات بعد</p>'; return; }
+  el.innerHTML=posts.map(p=>'<article class="card post"><h2>'+esc(p.title)+'</h2>'
+    +(p.body?'<div class="body">'+esc(p.body)+'</div>':'')
+    +media(p)
+    +'<div class="date">'+(p.created_at?new Date(p.created_at).toLocaleString('ar-EG'):'')+'</div></article>').join('');
+}
+function refresh(){
+  fetch('/api/posts',{cache:'no-store'}).then(r=>r.json()).then(d=>{
+    if(Array.isArray(d)) render(d);
+    else document.getElementById('list').innerHTML='<p class="small" style="text-align:center">تعذّر تحميل المنشورات</p>';
+  }).catch(()=>{ document.getElementById('list').innerHTML='<p class="small" style="text-align:center">تعذّر تحميل المنشورات — تحقق من الاتصال</p>'; });
+}
+refresh(); setInterval(refresh, 30000);
+</script></body></html>
