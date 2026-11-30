@@ -20,7 +20,7 @@
 <input id="fileVid" type="file" accept="video/*" hidden>
 <input id="fileAud" type="file" accept="audio/*" hidden>
 <div class="bar"><i id="pr"></i></div>
-<div class="small" id="mediaInfo">بلا وسائط — الصور تُرفع عبر السيرفر إلى imgbb، والصوت والفيديو يُرفعان مباشرة إلى Cloudinary.</div>
+<div class="small" id="mediaInfo">بلا وسائط — الصور والفيديو والصوت تُرفع مباشرة إلى Cloudinary.</div>
 <button class="pill" id="pub">نشر المنشور</button><div id="m" class="msg"></div></div></div></div>
 <script>
 const $=i=>document.getElementById(i);
@@ -108,20 +108,13 @@ async function handleFile(f){
   m.className='msg'; m.textContent='جارٍ رفع الوسائط…';
   try{
     const kind=guessType(f);
-    if(kind==='image'){
-      const fd=new FormData(); fd.append('file', f);
-      const r=await fetch('/api/upload-media',{method:'POST',headers:{Authorization:'Bearer '+T},body:fd});
-      const d=await r.json().catch(()=>({}));
-      if(!r.ok||!d.url) throw new Error(d.error||'فشل رفع الصورة');
-      MEDIA={url:d.url,type:'image'};
-    } else if(kind==='audio'||kind==='video'){
-      const fd=new FormData();
-      fd.append('file', f); fd.append('upload_preset', CLOUD_PRESET);
-      const r=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/video/upload',{method:'POST',body:fd});
-      const d=await r.json().catch(()=>({}));
-      if(!r.ok||!d.secure_url) throw new Error((d.error&&d.error.message)||'فشل رفع الملف إلى Cloudinary');
-      MEDIA={url:d.secure_url,type:kind};
-    } else throw new Error('نوع ملف غير مدعوم — اختر صورة أو صوتاً أو فيديو');
+    if(!kind) throw new Error('نوع ملف غير مدعوم — اختر صورة أو صوتاً أو فيديو');
+    const fd=new FormData();
+    fd.append('file', f); fd.append('upload_preset', CLOUD_PRESET);
+    const r=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/auto/upload',{method:'POST',body:fd});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.secure_url) throw new Error((d.error&&d.error.message)||'فشل رفع الملف إلى Cloudinary');
+    MEDIA={url:d.secure_url,type:kind};
     $('pr').style.width='100%';
     $('mediaInfo').textContent='تم الرفع: '+MEDIA.type+' — '+MEDIA.url;
     m.className='msg ok'; m.textContent='تم رفع الوسائط ✔';
@@ -147,7 +140,7 @@ $('pub').onclick=async()=>{
     if(!r.ok) throw new Error(d.error||'فشل النشر');
     m.className='msg ok'; m.textContent='تم النشر ✔';
     $('title').value=''; $('body').value=''; $('fileImg').value=''; $('fileVid').value=''; $('fileAud').value=''; $('fn').textContent='';
-    MEDIA=null; $('pr').style.width='0'; $('mediaInfo').textContent='بلا وسائط — الصور تُرفع عبر السيرفر إلى imgbb، والصوت والفيديو يُرفعان مباشرة إلى Cloudinary.';
+    MEDIA=null; $('pr').style.width='0'; $('mediaInfo').textContent='بلا وسائط — الصور والفيديو والصوت تُرفع مباشرة إلى Cloudinary.';
     load();
   }catch(e){ m.className='msg err'; m.textContent=e.message; }
   $('pub').disabled=false;
