@@ -10,8 +10,15 @@
 <label>العنوان</label><input id="title" placeholder="عنوان المنشور">
 <label>النص</label><textarea id="body" rows="4" placeholder="اكتب نص المنشور…"></textarea>
 <label>وسائط (اختياري)</label>
-<div class="drop" id="drop">اضغط لاختيار صورة أو صوت أو فيديو<br><small id="fn" style="opacity:.8"></small></div>
-<input id="file" type="file" accept="image/*,audio/*,video/*" hidden>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+<button class="pill" id="pickImg" type="button">صورة</button>
+<button class="pill" id="pickVid" type="button">فيديو</button>
+<button class="pill" id="pickAud" type="button">صوت</button>
+</div>
+<div class="small" id="fn" style="opacity:.8;margin-top:6px"></div>
+<input id="fileImg" type="file" accept="image/*" hidden>
+<input id="fileVid" type="file" accept="video/*" hidden>
+<input id="fileAud" type="file" accept="audio/*" hidden>
 <div class="bar"><i id="pr"></i></div>
 <div class="small" id="mediaInfo">بلا وسائط — الصور تُرفع عبر السيرفر إلى imgbb، والصوت والفيديو يُرفعان مباشرة إلى Cloudinary.</div>
 <button class="pill" id="pub">نشر المنشور</button><div id="m" class="msg"></div></div></div></div>
@@ -83,26 +90,37 @@ $('go').onclick=async()=>{
   if(d.token){ T=d.token; sessionStorage.setItem('t',T); load(); }
   else $('lm').textContent=d.error||'خطأ في الاتصال — جرّب تاني';
 };
-$('drop').onclick=()=>$('file').click();
-$('file').onchange=async()=>{
-  const f=$('file').files[0], m=$('m');
+function guessType(f){
+  const t=(f.type||'').toLowerCase();
+  if(t.startsWith('image/')) return 'image';
+  if(t.startsWith('audio/')) return 'audio';
+  if(t.startsWith('video/')) return 'video';
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(['jpg','jpeg','png','gif','webp','bmp','heic','heif','avif'].includes(ext)) return 'image';
+  if(['mp3','m4a','aac','ogg','oga','wav','flac','opus','wma'].includes(ext)) return 'audio';
+  if(['mp4','webm','mov','mkv','avi','3gp','m4v'].includes(ext)) return 'video';
+  return '';
+}
+async function handleFile(f){
+  const m=$('m');
   MEDIA=null; $('pr').style.width='0'; $('mediaInfo').textContent=''; $('fn').textContent=f?f.name:'';
   if(!f) return;
   m.className='msg'; m.textContent='جارٍ رفع الوسائط…';
   try{
-    if(f.type.startsWith('image/')){
+    const kind=guessType(f);
+    if(kind==='image'){
       const fd=new FormData(); fd.append('file', f);
       const r=await fetch('/api/upload-media',{method:'POST',headers:{Authorization:'Bearer '+T},body:fd});
       const d=await r.json().catch(()=>({}));
       if(!r.ok||!d.url) throw new Error(d.error||'فشل رفع الصورة');
       MEDIA={url:d.url,type:'image'};
-    } else if(f.type.startsWith('audio/')||f.type.startsWith('video/')){
+    } else if(kind==='audio'||kind==='video'){
       const fd=new FormData();
       fd.append('file', f); fd.append('upload_preset', CLOUD_PRESET);
       const r=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/video/upload',{method:'POST',body:fd});
       const d=await r.json().catch(()=>({}));
       if(!r.ok||!d.secure_url) throw new Error((d.error&&d.error.message)||'فشل رفع الملف إلى Cloudinary');
-      MEDIA={url:d.secure_url,type:f.type.startsWith('audio/')?'audio':'video'};
+      MEDIA={url:d.secure_url,type:kind};
     } else throw new Error('نوع ملف غير مدعوم — اختر صورة أو صوتاً أو فيديو');
     $('pr').style.width='100%';
     $('mediaInfo').textContent='تم الرفع: '+MEDIA.type+' — '+MEDIA.url;
@@ -110,7 +128,13 @@ $('file').onchange=async()=>{
   }catch(e){
     $('mediaInfo').textContent=''; m.className='msg err'; m.textContent=e.message;
   }
-};
+}
+$('pickImg').onclick=()=>$('fileImg').click();
+$('pickVid').onclick=()=>$('fileVid').click();
+$('pickAud').onclick=()=>$('fileAud').click();
+$('fileImg').onchange=e=>handleFile(e.target.files[0]);
+$('fileVid').onchange=e=>handleFile(e.target.files[0]);
+$('fileAud').onchange=e=>handleFile(e.target.files[0]);
 $('pub').onclick=async()=>{
   const m=$('m'); m.className='msg';
   if(!$('title').value.trim()){ m.className='msg err'; m.textContent='اكتب العنوان أولاً'; return; }
@@ -122,7 +146,7 @@ $('pub').onclick=async()=>{
     const d=await r.json().catch(()=>({}));
     if(!r.ok) throw new Error(d.error||'فشل النشر');
     m.className='msg ok'; m.textContent='تم النشر ✔';
-    $('title').value=''; $('body').value=''; $('file').value=''; $('fn').textContent='';
+    $('title').value=''; $('body').value=''; $('fileImg').value=''; $('fileVid').value=''; $('fileAud').value=''; $('fn').textContent='';
     MEDIA=null; $('pr').style.width='0'; $('mediaInfo').textContent='بلا وسائط — الصور تُرفع عبر السيرفر إلى imgbb، والصوت والفيديو يُرفعان مباشرة إلى Cloudinary.';
     load();
   }catch(e){ m.className='msg err'; m.textContent=e.message; }
