@@ -3,6 +3,9 @@
 <div id="login" class="card"><label>كلمة سر الأدمن</label><input id="pw" type="password" autocomplete="current-password"><button class="pill" id="go">دخول</button><div id="lm" class="msg err"></div></div>
 <div id="app" hidden>
 <div class="card"><b>المنشورات</b><div id="list"></div></div>
+<div class="card"><b>إدارة التعليقات</b>
+<label>اختر المنشور</label><select id="postSel"><option value="">— اختر منشوراً —</option></select>
+<div id="clist"></div><div id="cm" class="msg"></div></div>
 <div class="card"><b>منشور جديد</b>
 <label>العنوان</label><input id="title" placeholder="عنوان المنشور">
 <label>النص</label><textarea id="body" rows="4" placeholder="اكتب نص المنشور…"></textarea>
@@ -17,7 +20,9 @@ const $=i=>document.getElementById(i);
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let T=sessionStorage.getItem('t')||'';
 let MEDIA=null; // {url, type}
+let POSTS=[];
 const api=(a,o={},q='')=>fetch('/api/admin?action='+a+q,{...o,headers:{Authorization:'Bearer '+T,...(o.headers||{})}});
+const apiEng=(a,o={})=>fetch('/api/admin-engage?action='+a,{...o,headers:{Authorization:'Bearer '+T,...(o.headers||{})}});
 const CLOUD_NAME='kjmsgwpf', CLOUD_PRESET='alahmady_voice';
 
 async function load(){
@@ -25,7 +30,11 @@ async function load(){
   if(r.status==401){ T=''; $('login').hidden=false; $('app').hidden=true; return; }
   let l; try{ l=await r.json(); }catch(e){ return; }
   if(!Array.isArray(l)) return;
+  POSTS=l;
   $('login').hidden=true; $('app').hidden=false;
+  const selVal=$('postSel').value;
+  $('postSel').innerHTML='<option value="">— اختر منشوراً —</option>'+l.map(x=>'<option value="'+x.id+'">'+esc(x.title)+'</option>').join('');
+  if(selVal) $('postSel').value=selVal;
   $('list').innerHTML=l.map(x=>'<div class="card" style="margin:8px 0;padding:12px"><div class="row"><span><b>'+esc(x.title)+'</b> <span class="tag">'+esc(x.media_type||'none')+'</span></span><span><a href="#" data-act="del" data-id="'+x.id+'" style="color:#ff9a9a">حذف</a></span></div>'
     +(x.body?'<div style="opacity:.85;font-size:13px;margin-top:6px">'+esc(x.body)+'</div>':'')
     +(x.media_url?'<div style="opacity:.7;font-size:12px;margin-top:4px;word-break:break-all">'+esc(x.media_url)+'</div>':'')
@@ -40,6 +49,32 @@ $('list').onclick=async e=>{
     if(!r.ok){ alert(d.error||'فشل الحذف'); return; }
     load();
   }
+};
+async function loadCommentsAdmin(){
+  const pid=$('postSel').value;
+  $('clist').innerHTML=''; $('cm').textContent='';
+  if(!pid) return;
+  $('clist').innerHTML='<p class="small">جارٍ تحميل التعليقات…</p>';
+  let r; try{ r=await fetch('/api/admin-engage?action=list&post_id='+pid,{headers:{Authorization:'Bearer '+T}}); }catch(e){ $('clist').innerHTML='<p class="small">تعذّر الاتصال</p>'; return; }
+  if(r.status==401){ T=''; $('login').hidden=false; $('app').hidden=true; return; }
+  let l; try{ l=await r.json(); }catch(e){ l=[]; }
+  if(!Array.isArray(l)) l=[];
+  $('clist').innerHTML=l.map(c=>'<div class="card" style="margin:8px 0;padding:12px"><div class="row"><span><b>'+esc(c.author_name||'زائر')+'</b>'+(c.pinned?' <span class="tag" style="color:#C9A227;border-color:#C9A227">مثبّت</span>':'')+'</span><span>'
+    +'<a href="#" data-cact="'+(c.pinned?'unpin':'pin')+'" data-cid="'+c.id+'" data-pid="'+c.post_id+'">'+(c.pinned?'إلغاء التثبيت':'تثبيت')+'</a> | '
+    +'<a href="#" data-cact="delete" data-cid="'+c.id+'" data-pid="'+c.post_id+'" style="color:#ff9a9a">حذف</a></span></div>'
+    +'<div style="opacity:.85;font-size:13px;margin-top:6px;white-space:pre-wrap;word-break:break-word">'+esc(c.body)+'</div>'
+    +'<div style="opacity:.6;font-size:12px;margin-top:4px">'+(c.created_at?new Date(c.created_at).toLocaleString('ar-EG'):'')+'</div></div>').join('')||'<p style="opacity:.8">لا توجد تعليقات على هذا المنشور</p>';
+}
+$('postSel').onchange=loadCommentsAdmin;
+$('clist').onclick=async e=>{
+  const b=e.target.closest('[data-cact]'); if(!b) return; e.preventDefault();
+  const act=b.dataset.cact;
+  if(act==='delete'&&!confirm('متأكد إنك عايز تحذف التعليق ده نهائياً؟')) return;
+  const r=await apiEng(act,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({comment_id:Number(b.dataset.cid),post_id:Number(b.dataset.pid)})});
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){ $('cm').className='msg err'; $('cm').textContent=d.error||'فشل العملية'; return; }
+  $('cm').className='msg ok'; $('cm').textContent='تم ✔';
+  loadCommentsAdmin();
 };
 $('go').onclick=async()=>{
   $('lm').textContent='';

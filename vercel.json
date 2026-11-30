@@ -1,1 +1,1 @@
-{"functions":{"api/admin.js":{"maxDuration":60},"api/upload-media.js":{"maxDuration":60}},"rewrites":[{"destination":"/admin.html","source":"/admin"}]}
+{"functions":{"api/admin-engage.js":{"maxDuration":60},"api/admin.js":{"maxDuration":60},"api/engage.js":{"maxDuration":60},"api/upload-media.js":{"maxDuration":60}},"rewrites":[{"destination":"/admin.html","source":"/admin"}]}

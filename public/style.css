@@ -56,3 +56,21 @@ a { color: var(--primary); }
   border: 1px dashed var(--secondary); border-radius: var(--radius-row);
   padding: 22px; text-align: center; cursor: pointer; color: var(--muted); margin-top: 6px;
 }
+
+/* تفاعل المنشورات: إعجاب / تعليقات / مشاركة */
+.eng { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rim); }
+.eng button {
+  display: inline-flex; align-items: center; gap: 6px; background: transparent;
+  border: 1px solid var(--rim); color: var(--text); border-radius: 999px;
+  padding: 7px 14px; font-family: inherit; font-size: 14px; cursor: pointer; text-shadow: none;
+}
+.eng button svg { flex: none; }
+.eng button:disabled { opacity: 0.5; cursor: default; }
+.eng button.liked { color: #F87171; border-color: #F87171; }
+.eng button.liked svg { fill: #F87171; }
+.comments { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--rim); }
+.comment { background: #0B0C0E; border: 1px solid var(--rim); border-radius: var(--radius-row); padding: 12px; margin: 10px 0; }
+.comment.pinned { border-color: #C9A227; }
+.pin-badge { font-size: 11px; color: #0B0C0E; background: #C9A227; border-radius: 999px; padding: 2px 10px; font-weight: 700; text-shadow: none; }
+.cform input, .cform textarea { margin-top: 8px; }
+.cform .pill { margin-top: 10px; }
