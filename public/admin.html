@@ -3,6 +3,27 @@
 <div id="login" class="card"><label>كلمة سر الأدمن</label><input id="pw" type="password" autocomplete="current-password"><button class="pill" id="go">دخول</button><div id="lm" class="msg err"></div></div>
 <div id="app" hidden>
 <div class="card"><b>المنشورات</b><div id="list"></div></div>
+<div class="card" id="editCard" hidden><b>تعديل المنشور</b>
+<label>العنوان</label><input id="etitle">
+<label>النص</label><textarea id="ebody" rows="4"></textarea>
+<label>الوسائط</label>
+<div class="small" id="emediaInfo" style="opacity:.8"></div>
+<div class="row" style="gap:8px;flex-wrap:wrap">
+<button class="pill" id="epickImg" type="button">صورة جديدة</button>
+<button class="pill" id="epickVid" type="button">فيديو جديد</button>
+<button class="pill" id="epickAud" type="button">صوت جديد</button>
+<button class="pill" id="eremove" type="button">إزالة الوسائط</button>
+</div>
+<div class="small" id="efn" style="opacity:.8;margin-top:6px"></div>
+<input id="efileImg" type="file" accept="image/*" hidden>
+<input id="efileVid" type="file" accept="video/*" hidden>
+<input id="efileAud" type="file" accept="audio/*" hidden>
+<div class="bar"><i id="epr"></i></div>
+<div class="row" style="gap:8px;margin-top:8px">
+<button class="pill" id="esave">حفظ التعديل</button>
+<button class="pill" id="ecancel" type="button">إلغاء</button>
+</div>
+<div id="em" class="msg"></div></div>
 <div class="card"><b>إدارة التعليقات</b>
 <label>اختر المنشور</label><select id="postSel"><option value="">— اختر منشوراً —</option></select>
 <div id="clist"></div><div id="cm" class="msg"></div></div>
@@ -42,13 +63,14 @@ async function load(){
   const selVal=$('postSel').value;
   $('postSel').innerHTML='<option value="">— اختر منشوراً —</option>'+l.map(x=>'<option value="'+x.id+'">'+esc(x.title)+'</option>').join('');
   if(selVal) $('postSel').value=selVal;
-  $('list').innerHTML=l.map(x=>'<div class="card" style="margin:8px 0;padding:12px"><div class="row"><span><b>'+esc(x.title)+'</b> <span class="tag">'+esc(x.media_type||'none')+'</span></span><span><a href="#" data-act="del" data-id="'+x.id+'" style="color:#ff9a9a">حذف</a></span></div>'
+  $('list').innerHTML=l.map(x=>'<div class="card" style="margin:8px 0;padding:12px"><div class="row"><span><b>'+esc(x.title)+'</b> <span class="tag">'+esc(x.media_type||'none')+'</span></span><span><a href="#" data-act="edit" data-id="'+x.id+'">تعديل</a> | <a href="#" data-act="del" data-id="'+x.id+'" style="color:#ff9a9a">حذف</a></span></div>'
     +(x.body?'<div style="opacity:.85;font-size:13px;margin-top:6px">'+esc(x.body)+'</div>':'')
     +(x.media_url?'<div style="opacity:.7;font-size:12px;margin-top:4px;word-break:break-all">'+esc(x.media_url)+'</div>':'')
     +'<div style="opacity:.6;font-size:12px;margin-top:4px">'+(x.created_at?new Date(x.created_at).toLocaleString('ar-EG'):'')+'</div></div>').join('')||'<p style="opacity:.8">لا توجد منشورات</p>';
 }
 $('list').onclick=async e=>{
   const b=e.target.closest('[data-act]'); if(!b) return; e.preventDefault();
+  if(b.dataset.act==='edit'){ openEdit(Number(b.dataset.id)); return; }
   if(b.dataset.act==='del'){
     if(!confirm('متأكد إنك عايز تحذف المنشور ده نهائياً؟')) return;
     const r=await api('delete',{method:'POST'},'&id='+b.dataset.id);
@@ -56,6 +78,63 @@ $('list').onclick=async e=>{
     if(!r.ok){ alert(d.error||'فشل الحذف'); return; }
     load();
   }
+};
+let EDIT_ID=null, EMEDIA=null, EREMOVE=false;
+function openEdit(id){
+  const p=POSTS.find(x=>x.id===id); if(!p) return;
+  EDIT_ID=id; EMEDIA=null; EREMOVE=false;
+  $('etitle').value=p.title||''; $('ebody').value=p.body||'';
+  $('emediaInfo').textContent=p.media_url?('الحالية: '+(p.media_type||'')+' — '+p.media_url):'بلا وسائط';
+  $('efn').textContent=''; $('epr').style.width='0'; $('em').textContent='';
+  $('editCard').hidden=false;
+  $('editCard').scrollIntoView({behavior:'smooth',block:'start'});
+}
+async function handleEditFile(f){
+  const m=$('em');
+  EMEDIA=null; $('epr').style.width='0';
+  if(!f) return;
+  $('efn').textContent=f.name;
+  m.className='msg'; m.textContent='جارٍ رفع الوسائط…';
+  try{
+    const kind=guessType(f);
+    if(!kind) throw new Error('نوع ملف غير مدعوم — اختر صورة أو صوتاً أو فيديو');
+    const fd=new FormData();
+    fd.append('file', f); fd.append('upload_preset', CLOUD_PRESET);
+    const r=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD_NAME+'/auto/upload',{method:'POST',body:fd});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok||!d.secure_url) throw new Error((d.error&&d.error.message)||'فشل رفع الملف إلى Cloudinary');
+    EMEDIA={url:d.secure_url,type:kind};
+    EREMOVE=false;
+    $('epr').style.width='100%';
+    $('emediaInfo').textContent='الجديدة: '+EMEDIA.type+' — '+EMEDIA.url;
+    m.className='msg ok'; m.textContent='تم رفع الوسائط ✔';
+  }catch(e){ m.className='msg err'; m.textContent=e.message; }
+}
+$('epickImg').onclick=()=>$('efileImg').click();
+$('epickVid').onclick=()=>$('efileVid').click();
+$('epickAud').onclick=()=>$('efileAud').click();
+$('efileImg').onchange=e=>handleEditFile(e.target.files[0]);
+$('efileVid').onchange=e=>handleEditFile(e.target.files[0]);
+$('efileAud').onchange=e=>handleEditFile(e.target.files[0]);
+$('eremove').onclick=()=>{ EMEDIA=null; EREMOVE=true; $('emediaInfo').textContent='سيتم إزالة الوسائط عند الحفظ'; $('efn').textContent=''; $('epr').style.width='0'; };
+$('ecancel').onclick=()=>{ EDIT_ID=null; $('editCard').hidden=true; };
+$('esave').onclick=async()=>{
+  const m=$('em'); m.className='msg';
+  if(!EDIT_ID) return;
+  if(!$('etitle').value.trim()){ m.className='msg err'; m.textContent='اكتب العنوان أولاً'; return; }
+  $('esave').disabled=true; m.textContent='جارٍ الحفظ…';
+  try{
+    const payload={id:EDIT_ID,title:$('etitle').value.trim(),body:$('ebody').value};
+    if(EMEDIA){ payload.media_url=EMEDIA.url; payload.media_type=EMEDIA.type; }
+    else if(EREMOVE){ payload.media_url=''; payload.media_type='none'; }
+    const r=await api('update',{method:'POST',body:JSON.stringify(payload)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok) throw new Error(d.error||'فشل الحفظ');
+    m.className='msg ok'; m.textContent='تم التعديل ✔';
+    EDIT_ID=null; $('editCard').hidden=true;
+    load();
+  }catch(e){ m.className='msg err'; m.textContent=e.message; }
+  $('esave').disabled=false;
 };
 async function loadCommentsAdmin(){
   const pid=$('postSel').value;
