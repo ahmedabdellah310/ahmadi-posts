@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><title>لوحة المنشورات — الأحمدي</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/icon.svg"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=El+Messiri:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"></head><body><div class="wrap">
+<!doctype html><html lang="ar" dir="rtl"><head><title>لوحة المنشورات — الأحمدي</title><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0A1120"><link rel="icon" href="/icon.svg"><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=El+Messiri:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"></head><body><div class="wrap">
 <div class="hdr"><img class="logo" src="/icon.svg" alt=""><div class="title"><b style="font-size:22px">لوحة المنشورات</b><p>انشر منشوراً جديداً للأحمدي</p></div></div>
 <div id="login" class="card"><label>كلمة سر الأدمن</label><input id="pw" type="password" autocomplete="current-password"><button class="pill" id="go">دخول</button><div id="lm" class="msg err"></div></div>
 <div id="app" hidden>
@@ -145,7 +145,7 @@ async function loadCommentsAdmin(){
   if(r.status==401){ T=''; $('login').hidden=false; $('app').hidden=true; return; }
   let l; try{ l=await r.json(); }catch(e){ l=[]; }
   if(!Array.isArray(l)) l=[];
-  $('clist').innerHTML=l.map(c=>'<div class="card" style="margin:8px 0;padding:12px"><div class="row"><span><b>'+esc(c.author_name||'زائر')+'</b>'+(c.pinned?' <span class="tag" style="color:#C9A227;border-color:#C9A227">مثبّت</span>':'')+'</span><span>'
+  $('clist').innerHTML=l.map(c=>'<div class="card" style="margin:8px 0;padding:12px"><div class="row"><span><b>'+esc(c.author_name||'زائر')+'</b>'+(c.pinned?' <span class="tag" style="color:#E8C476;border-color:#E8C476">مثبّت</span>':'')+'</span><span>'
     +'<a href="#" data-cact="'+(c.pinned?'unpin':'pin')+'" data-cid="'+c.id+'" data-pid="'+c.post_id+'">'+(c.pinned?'إلغاء التثبيت':'تثبيت')+'</a> | '
     +'<a href="#" data-cact="delete" data-cid="'+c.id+'" data-pid="'+c.post_id+'" style="color:#ff9a9a">حذف</a></span></div>'
     +'<div style="opacity:.85;font-size:13px;margin-top:6px;white-space:pre-wrap;word-break:break-word">'+esc(c.body)+'</div>'
